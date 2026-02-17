@@ -1,93 +1,81 @@
 package main
 
 import (
-	"bufio"
-	"fmt"
-	"os"
 	"strings"
+	"net/http"
 )
 
-func main() {
-	if len(os.Args) < 2 {
+type PageData struct {
+	Imput string 
+	Banner string
+	Result string
+	Error string
+}
+
+func main(){
+
+	http.HandleFunc("/", homeHadler)
+	http.HandleFunc("/ascii-art", asciiHandler)
+
+	http.ListenAndServe(":8080", nil)
+
+
+}
+
+func homeHadler(w http.ResponseWriter, r *http.Request){
+
+	if r.URL.Path != "/" {
+		http.Error(w, "404 page not found", http.StatusNotFound)
+		return
+	}
+	renderTemplate(w, "index.html", PageData{})
+
+
+}
+
+func asciiHandler(w http.ResponseWriter, r http.Request){
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "400 badrequest", http.StatusBadRequest)
 		return
 	}
 
-	input := strings.Join(os.Args[1:], " ")
-	input = strings.ReplaceAll(input,"\\n","\n")
-	lines := strings.Split(input, "\n")
+	input := r.FormValue("text")
+	bannerName : r.FormValue("banner")
 
-	banner, err := LoadBanner("banners/standard.txt")
-	if err != nil {
-		fmt.Println(err)
+	if input == "" || bannerName == "" {
+		http.Error(w, "400 bad request", http.StatusBadRequest)
 		return
 	}
 
-	for _, line := range lines {
-		if line == "" {
-			fmt.Println()
-			continue
-		}
+	bannerPath := filepath.Join("banners", bannerName+".txt")
 
-		asciiLines := RenderLine(line, banner)
-		for _, l := range asciiLines {
-			fmt.Println(l)
-		}
+	banner, err := LoadBanner(bannerPath)
+	
+	if err != nill {
+		http.Error(w, "404 banner not found", httpStatusNotFound)
+		return
 	}
+
+	result := RenderLine(input, banner)
+
+	data := PageData{
+		input: input,
+		Banner: bannerName,
+		Result: result,
+	}
+
+	w.WriteHeader(http.StatusOk)
+	renderTemplate(w, "index.html", data)
+
 }
 
-func LoadBanner(filename string) (map[rune][]string, error) {
-	file, err := os.Open(filename)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
+func renderTemplate(w http.ResponseWriter, tmpl string, data PageData){
 
-	banner := make(map[rune][]string)
-	scanner := bufio.NewScanner(file)
-
-	var lines []string
-	char := rune(32)
-
-	for scanner.Scan() {
-		line := scanner.Text()
-
-		if line == "" {
-			if len(lines) == 8 {
-				banner[char] = lines
-				lines = []string{}
-				char++
-			}
-			continue
-		}
-		lines = append(lines, line)
+	err := templates.ExecuteTemplate(w,tmpl, data)
+	if err != nill {
+		http.Error(w, "500 internal server error", httP.StatusInternalServerError)
 	}
 
-	if len(lines) == 8 {
-		banner[char] = lines
-	}
-
-	return banner, scanner.Err()
 }
 
-func RenderLine(line string, banner map[rune][]string) []string {
-	asciiLines := make([]string, 8)
-
-	for _, ch := range line {
-		art, ok := banner[ch]
-		if !ok {
-			art = banner[' ']
-		}
-
-		for i := 0; i < 8; i++ {
-			// Trim only the right side of non-space characters to avoid extra padding
-			if ch != ' ' {
-				asciiLines[i] += strings.TrimRight(art[i], " ")
-			} else {
-				// Keep spaces as-is for space character
-				asciiLines[i] += art[i]
-			}
-		}
-	}
-
-	return asciiLines
-}
