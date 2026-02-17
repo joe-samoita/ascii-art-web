@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+        <title>Acii-art-web</title>
+    <style>
+        body {
+            font-family: monospace;
+            background-color: blueviolet;
+            text-align: center;
+            padding: auto;
+        }
+        textarea {
+            width: 400px;
+            height: 100px;
+            resize: none;
+
+        }
+
+        .result {
+            margin-top: 30px;
+            white-space: pre;
+            background: bisque;
+            color:rgb(42, 218, 26);
+            padding: 20px;
+            display: inline-block;
+            text-align: left;
+            
+        }
+
+        .error {
+            color:brown;
+            margin-top: 20px;
+
+        }
+        .banner-options {
+            margin:15px 0;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>  
+    <h1>ASCII ART Web</h1>
+    <form action="/ascii-art" method="POST">
+        <div>
+            <textarea name="text" placeholder="Enter your text here"id="">{{.Input}}</textarea>
+        </div>
+        <div class="banner-options">
+            <label>
+                <input type="radio" name="banner" value="standard" {{if eq .Banner "standard"}}checked{{end}}>Standard
+                <input type="radio" name="banner" value="shadow" {{if eq .Banner "shadow"}}checked{{end}}>Shadow
+                <input type="radio" name="banner" value="thinkertoy" {{if eq .Banner "thinkertoy"}}checked{{end}}>Thinkertoy
+            </label>
+        </div>
+        <div>
+            <button type="submit">Generate ascii-art</button>
+        </div>
+    </form>
+<!--ERROR Display-->
+    {{if .Error}}
+      <div class="error">
+        {{.Error}}
+      </div>
+    {{end}}
+
+<!--Result Display-->
+      {{if .Result}}
+        <div class="error">
+
+         {{range .Result}}
+
+         {{.}}
+
+        {{end}}
+
+        </div>
+
+        {{end}}
+
+</body>
+
+</html>

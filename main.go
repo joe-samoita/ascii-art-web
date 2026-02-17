@@ -1,16 +1,18 @@
 package main
 
 import (
-	"strings"
+	"html/template"
 	"net/http"
+	"path/filepath"
 )
-
 type PageData struct {
-	Imput string 
+	Input string 
 	Banner string
-	Result string
+	Result []string
 	Error string
 }
+
+var templates = template.Must(template.ParseGlob("templates/*.html"))
 
 func main(){
 
@@ -33,7 +35,7 @@ func homeHadler(w http.ResponseWriter, r *http.Request){
 
 }
 
-func asciiHandler(w http.ResponseWriter, r http.Request){
+func asciiHandler(w http.ResponseWriter, r *http.Request){
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "400 badrequest", http.StatusBadRequest)
@@ -41,7 +43,7 @@ func asciiHandler(w http.ResponseWriter, r http.Request){
 	}
 
 	input := r.FormValue("text")
-	bannerName : r.FormValue("banner")
+	bannerName := r.FormValue("banner")
 
 	if input == "" || bannerName == "" {
 		http.Error(w, "400 bad request", http.StatusBadRequest)
@@ -52,20 +54,20 @@ func asciiHandler(w http.ResponseWriter, r http.Request){
 
 	banner, err := LoadBanner(bannerPath)
 	
-	if err != nill {
-		http.Error(w, "404 banner not found", httpStatusNotFound)
+	if err != nil {
+		http.Error(w, "404 banner not found", http.StatusNotFound)
 		return
 	}
 
 	result := RenderLine(input, banner)
 
 	data := PageData{
-		input: input,
+		Input: input,
 		Banner: bannerName,
 		Result: result,
 	}
 
-	w.WriteHeader(http.StatusOk)
+	w.WriteHeader(http.StatusOK)
 	renderTemplate(w, "index.html", data)
 
 }
@@ -73,8 +75,8 @@ func asciiHandler(w http.ResponseWriter, r http.Request){
 func renderTemplate(w http.ResponseWriter, tmpl string, data PageData){
 
 	err := templates.ExecuteTemplate(w,tmpl, data)
-	if err != nill {
-		http.Error(w, "500 internal server error", httP.StatusInternalServerError)
+	if err != nil {
+		http.Error(w, "500 internal server error", http.StatusInternalServerError)
 	}
 
 }
